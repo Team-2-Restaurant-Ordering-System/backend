@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')
+                ->constrained('users')
+                ->onDelete('cascade');
+            $table->string('action', 100);
+            $table->text('description')->nullable();
+            $table->string('ip_address', 45)->nullable();
             $table->timestamps();
         });
     }

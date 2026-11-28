@@ -13,7 +13,30 @@ return new class extends Migration
     {
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')
+                ->nullable()
+                ->constrained('users')
+                ->cascadeOnDelete();
+            $table->foreignId('order_id')
+                ->nullable()
+                ->constrained('orders')
+                ->nullOnDelete();
+            $table->foreignId('dining_session_id')
+                ->nullable()
+                ->constrained('dining_sessions')
+                ->nullOnDelete();
+            $table->string('type', 100);
+            $table->string('title', 255);
+            $table->text('message');
+            $table->json('data')->nullable();
+            $table->boolean('is_read')->default(false);
+            $table->timestamp('read_at')->nullable();
             $table->timestamps();
+
+            $table->index(['user_id', 'is_read']);
+            $table->index('order_id');
+            $table->index('dining_session_id');
+            $table->index('type');
         });
     }
 
