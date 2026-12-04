@@ -13,10 +13,14 @@ return new class extends Migration
     {
         Schema::create('dining_sessions', function (Blueprint $table) {
             $table->id();
-            $table->foreign('table_id')->constrained('restaurant_table');
-            $table->string('session_code',100)->nullable();
-            $table->integer('guest_count')->nullable();
-            $table->string('status',20)->nullable();
+            $table->foreignId('table_id')->constrained('restaurant_tables')->cascadeOnDelete();
+            $table->string('session_code', 100)->unique();
+            $table->string('guest_name', 120)->nullable();
+            $table->integer('guest_count')->default(1);
+            $table->string('status', 20)->default('active');
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('ended_at')->nullable();
+            $table->text('notes')->nullable();
             $table->timestamps();
         });
     }

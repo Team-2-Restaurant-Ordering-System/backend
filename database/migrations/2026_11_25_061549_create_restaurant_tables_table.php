@@ -14,9 +14,13 @@ return new class extends Migration
         Schema::create('restaurant_tables', function (Blueprint $table) {
             $table->id();
             $table->string('table_number', 20)->unique();
+            $table->string('name', 100)->nullable();
+            $table->string('zone', 80)->default('Main Dining Room');
+            $table->string('shape', 40)->default('Square');
             $table->string('qr_token', 255)->unique();
-            $table->integer('capacity')->nullable();
-            $table->enum('status', ['available', 'occupied', 'cleaning', 'maintenance'])->default('available');
+            $table->integer('capacity')->default(4);
+            $table->string('status', 30)->default('available');
+            $table->text('notes')->nullable();
             $table->timestamps();
         });
     }

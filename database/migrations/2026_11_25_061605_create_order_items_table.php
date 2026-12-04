@@ -14,9 +14,11 @@ return new class extends Migration
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->string('old_status',30);
-            $table->string('new_status',30);
+            $table->foreignId('menu_item_id')->nullable()->constrained('menu_items')->nullOnDelete();
+            $table->integer('quantity')->default(1);
+            $table->decimal('unit_price', 10, 2)->default(0);
+            $table->decimal('subtotal', 10, 2)->default(0);
+            $table->string('status', 20)->default('pending');
             $table->text('note')->nullable();
             $table->timestamps();
         });
