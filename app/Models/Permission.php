@@ -2,28 +2,41 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Permission extends Model
 {
-    //
     use HasFactory;
-    protected $fillable= [
+
+    protected $fillable = [
         'name',
         'description',
     ];
-    public function role(): BelongsToMany
+
+    /**
+     * @return BelongsToMany<Role, $this>
+     */
+    public function roles(): BelongsToMany
     {
         return $this->belongsToMany(
             Role::class,
-            'role_permission',
+            'role_permissions',
             'permission_id',
             'role_id'
         );
     }
-    public function rolePermissions(): HasMany{
-        return $this->hasMany(RolePermissions::class);
+
+    /**
+     * @return HasMany<RolePermission, $this>
+     */
+    public function rolePermissions(): HasMany
+    {
+        return $this->hasMany(RolePermission::class);
     }
-
-
 }

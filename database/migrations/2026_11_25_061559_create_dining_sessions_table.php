@@ -13,6 +13,10 @@ return new class extends Migration
     {
         Schema::create('dining_sessions', function (Blueprint $table) {
             $table->id();
+            $table->foreign('table_id')->constrained('restaurant_table');
+            $table->string('session_code',100)->nullable();
+            $table->integer('guest_count')->nullable();
+            $table->string('status',20)->nullable();
             $table->timestamps();
         });
     }

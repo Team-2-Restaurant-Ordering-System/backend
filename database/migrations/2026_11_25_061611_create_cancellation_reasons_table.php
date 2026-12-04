@@ -13,6 +13,10 @@ return new class extends Migration
     {
         Schema::create('cancellation_reasons', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('order_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->string('reason',255);
+            $table->text('description')->nullable();
             $table->timestamps();
         });
     }

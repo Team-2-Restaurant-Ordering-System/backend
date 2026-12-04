@@ -13,6 +13,13 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('session_id')->constrained('dining_session')->cascadeOnDelete()->nullable();
+            $table->foreignId('user_id')->constrained('user')->cascadeOnDelete()->nullable();
+            $table->string('order_number',50)->unique();
+            $table->string('order_type',20);
+            $table->string('status',20);
+            $table->string('total_amount',10,2)->nullable();
+            $table->text('note')->nullable();
             $table->timestamps();
         });
     }
