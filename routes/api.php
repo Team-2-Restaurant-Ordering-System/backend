@@ -16,68 +16,85 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // ========================================
-// AUTHENTICATION ROUTES
+// PUBLIC ROUTES (Auth & Customer Menu)
 // ========================================
 
 Route::post('/login', [AuthController::class, 'login']);
 
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/categories/{category}', [CategoryController::class, 'show']);
+
+Route::get('/menu-items', [MenuItemController::class, 'index']);
+Route::get('/menu-items/{menu_item}', [MenuItemController::class, 'show']);
+
+// ========================================
+// PROTECTED ROUTES (Sanctum Token Required)
+// ========================================
+
 Route::middleware('auth:sanctum')->group(function () {
     // Auth
     Route::get('/user', function (Request $request) {
-        return $request->user();
+        return $request->user()->load('role.permissions');
     });
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Admin APIs
     Route::prefix('admin')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->middleware('permission:view_dashboard');
 
-        Route::apiResource('staff', StaffController::class);
-        Route::patch('/staff/{staff}/status', [StaffController::class, 'updateStatus']);
+        Route::middleware('permission:manage_users')->group(function () {
+            Route::apiResource('staff', StaffController::class);
+            Route::patch('/staff/{staff}/status', [StaffController::class, 'updateStatus']);
+        });
 
-        Route::apiResource('roles', RoleController::class);
-        Route::put('/roles/{role}/permissions', [RoleController::class, 'syncPermissions']);
+        Route::middleware('permission:manage_roles,manage_permissions')->group(function () {
+            Route::apiResource('roles', RoleController::class);
+            Route::put('/roles/{role}/permissions', [RoleController::class, 'syncPermissions']);
+        });
 
         Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
         Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
         Route::apiResource('notifications', NotificationController::class);
 
-        Route::apiResource('audit-logs', AuditLogController::class)->only(['index', 'store', 'show', 'destroy']);
+        Route::post('/audit-logs', [AuditLogController::class, 'store']);
+        Route::middleware('permission:view_audit_logs')->group(function () {
+            Route::apiResource('audit-logs', AuditLogController::class)->only(['index', 'show', 'destroy']);
+        });
     });
 
+    // Restaurant Tables & Dining Sessions (Admin & Waiter)
+    Route::middleware('permission:manage_tables,create_orders')->group(function () {
+        Route::apiResource('restaurant-tables', RestaurantTableController::class);
+        Route::apiResource('dining-sessions', DiningSessionController::class);
+        Route::post('/dining-sessions/{id}/close', [DiningSessionController::class, 'close']);
+    });
+
+    // Menu Management (Write Operations)
+    Route::apiResource('categories', CategoryController::class)
+        ->except(['index', 'show'])
+        ->middleware('permission:manage_categories');
+
+    Route::apiResource('menu-items', MenuItemController::class)
+        ->except(['index', 'show'])
+        ->middleware('permission:manage_menu');
+
     // Order APIs
-    Route::apiResource('orders', OrderController::class);
-    Route::patch('/orders/{id}/status', [OrderController::class, 'updateStatus']);
+    Route::get('/orders', [OrderController::class, 'index'])->middleware('permission:view_orders');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->middleware('permission:view_orders');
+    Route::post('/orders', [OrderController::class, 'store'])->middleware('permission:create_orders');
+    Route::put('/orders/{order}', [OrderController::class, 'update'])->middleware('permission:update_orders');
+    Route::patch('/orders/{order}', [OrderController::class, 'update'])->middleware('permission:update_orders');
+    Route::patch('/orders/{id}/status', [OrderController::class, 'updateStatus'])
+        ->middleware('permission:update_orders,manage_kitchen');
+    Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->middleware('permission:cancel_orders');
 
     // Payment APIs
-    Route::get('/payments', [PaymentController::class, 'index']);
-    Route::post('/payments', [PaymentController::class, 'store']);
-    Route::get('/payments/{id}', [PaymentController::class, 'show']);
-    Route::patch('/payments/{id}/status', [PaymentController::class, 'updateStatus']);
-    Route::get('/orders/{orderId}/payment', [PaymentController::class, 'getByOrder']);
+    Route::middleware('permission:manage_payments')->group(function () {
+        Route::get('/payments', [PaymentController::class, 'index']);
+        Route::post('/payments', [PaymentController::class, 'store']);
+        Route::get('/payments/{id}', [PaymentController::class, 'show']);
+        Route::patch('/payments/{id}/status', [PaymentController::class, 'updateStatus']);
+        Route::get('/orders/{orderId}/payment', [PaymentController::class, 'getByOrder']);
+    });
 });
-
-// ========================================
-// RESTAURANT TABLE ROUTES
-// ========================================
-
-Route::apiResource('restaurant-tables', RestaurantTableController::class);
-
-// ========================================
-// DINING SESSION ROUTES
-// ========================================
-
-Route::apiResource('dining-sessions', DiningSessionController::class);
-Route::post('/dining-sessions/{id}/close', [DiningSessionController::class, 'close']);
-
-// ========================================
-// CATEGORY ROUTES
-// ========================================
-
-Route::apiResource('categories', CategoryController::class);
-
-// ========================================
-// MENU ITEM ROUTES
-// ========================================
-
-Route::apiResource('menu-items', MenuItemController::class);
