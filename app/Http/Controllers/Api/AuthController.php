@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -57,5 +59,63 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Logout successful',
         ],200);
+    }
+
+    public function register(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+            'role' => ['required', 'string'],
+        ]);
+
+        $roleName = strtolower(trim($data['role']));
+        $role = Role::where('name', $roleName)->first();
+
+        if (! $role) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid role selected.',
+            ], 422);
+        }
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role_id' => $role->id,
+            'status' => 'active',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Account created successfully.',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $role->name,
+            ],
+        ], 201);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'exists:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
+
+        $user = User::where('email', $data['email'])->firstOrFail();
+        $user->update([
+            'password' => Hash::make($data['password']),
+        ]);
+        $user->tokens()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Your password was updated.',
+        ]);
     }
 }
