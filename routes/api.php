@@ -1,22 +1,26 @@
 <?php
 
-
 use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\NotificationController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\StaffController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PaymentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
+
 Route::middleware('auth:sanctum')->group(function () {
+    // Auth
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // Admin APIs
     Route::prefix('admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
 
@@ -32,6 +36,15 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::apiResource('audit-logs', AuditLogController::class)->only(['index', 'store', 'show', 'destroy']);
     });
-});
 
-?>
+    // Order APIs
+    Route::apiResource('orders', OrderController::class);
+    Route::patch('/orders/{id}/status', [OrderController::class, 'updateStatus']);
+
+    // Payment APIs
+    Route::get('/payments', [PaymentController::class, 'index']);
+    Route::post('/payments', [PaymentController::class, 'store']);
+    Route::get('/payments/{id}', [PaymentController::class, 'show']);
+    Route::patch('/payments/{id}/status', [PaymentController::class, 'updateStatus']);
+    Route::get('/orders/{orderId}/payment', [PaymentController::class, 'getByOrder']);
+});
