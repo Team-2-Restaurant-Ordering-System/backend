@@ -42,5 +42,5 @@ RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /et
 ENV PORT=10000
 EXPOSE 10000
 
-# Run migrations and start Apache
-CMD ["sh", "-ec", "php artisan migrate --force --no-interaction && echo \"Listen $PORT\" > /etc/apache2/ports.conf && sed -i \"s/<VirtualHost .*>/<VirtualHost *:$PORT>/\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]
+# Run migrations, seed initial data if empty, and start Apache
+CMD ["sh", "-ec", "php artisan migrate --force --no-interaction && php artisan app:seed-if-empty --no-interaction && echo \"Listen $PORT\" > /etc/apache2/ports.conf && sed -i \"s/<VirtualHost .*>/<VirtualHost *:$PORT>/\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]

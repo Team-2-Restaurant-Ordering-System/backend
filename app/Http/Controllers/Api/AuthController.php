@@ -12,12 +12,27 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    /**
+     * Normalize email addresses consistently for case-insensitive lookups.
+     */
+    private function normalizeEmail(string $email): string
+    {
+        return strtolower(trim($email));
+    }
+
+    /**
+     * Look up a user by email regardless of database collation.
+     */
+    private function findUserByEmail(string $email): ?User
+    {
+        return User::whereRaw('LOWER(email) = ?', [$this->normalizeEmail($email)])->first();
+    }
+
     public function login(LoginRequest $request)
     {
         $data = $request->validated();
 
-        // Find user
-        $user = User::where('email', $data['email'])->first();
+        $user = $this->findUserByEmail($data['email']);
 
         // Verify credentials
         if (!$user || !Hash::check(
@@ -27,6 +42,13 @@ class AuthController extends Controller
                 'success' => false,
                 'message' => 'Invalid email or password.',
             ], 401);
+        }
+
+        if ($user->status === 'inactive') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account is inactive.',
+            ], 403);
         }
 
         // Get user role
@@ -63,6 +85,10 @@ class AuthController extends Controller
 
     public function register(Request $request): JsonResponse
     {
+        $request->merge([
+            'email' => $this->normalizeEmail((string) $request->input('email', '')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -102,12 +128,24 @@ class AuthController extends Controller
 
     public function resetPassword(Request $request): JsonResponse
     {
+        $email = $this->normalizeEmail((string) $request->input('email', ''));
+        $request->merge(['email' => $email]);
+
         $data = $request->validate([
-            'email' => ['required', 'email', 'exists:users,email'],
+            'email' => ['required', 'email'],
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        $user = User::where('email', $data['email'])->firstOrFail();
+        $user = $this->findUserByEmail($email);
+        if (! $user) {
+            return response()->json([
+                'message' => 'The selected email is invalid.',
+                'errors' => [
+                    'email' => ['The selected email is invalid.'],
+                ],
+            ], 422);
+        }
+
         $user->update([
             'password' => Hash::make($data['password']),
         ]);
